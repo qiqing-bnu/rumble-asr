@@ -1,0 +1,19 @@
+Rumble ASR
+Copyright 2026 The Rumble-ASR Authors
+
+This product includes software developed as part of the Rumble ASR project
+(https://github.com/qiqing-bnu/rumble-asr).
+
+Third-party components referenced by this project
+--------------------------------------------------
+- Rumble-2-Flash speech model — Apache License 2.0, published on ModelScope
+  (https://www.modelscope.cn/models/Reson8/Rumble-2-Flash). Model weights are
+  NOT distributed with this repository; users download them separately.
+- FunASR (SenseVoiceSmall, FSMN-VAD, CAM++, ct-punc) — downloaded at runtime
+  from ModelScope; see the respective model pages for their licenses.
+- FFmpeg — optional. This repository does not distribute FFmpeg binaries.
+  If you install FFmpeg yourself, note that many prebuilt Windows builds are
+  licensed under the GNU General Public License v3; comply with that license
+  when redistributing them.
+- PyTorch, Transformers, librosa, Flask and other Python packages are installed
+  from PyPI and remain under their own licenses.

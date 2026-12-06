@@ -1,0 +1,42 @@
+# 运行时与依赖：体积大、和本机绑定
+python/
+rumbleenv/
+models/
+modelscope_cache/
+bin/
+ffmpeg/
+__pycache__/
+*.py[cod]
+*.so
+*.dll
+*.exe
+
+# 转写产物与上传缓存
+output/
+web_uploads/
+web_uploads_diarized/
+
+# 个人数据与测试素材，绝不入库
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.m4a
+*.wav
+*.mp3
+*.flac
+test.txt
+
+# 本地笔记与检查记录
+.workbuddy/
+.tmp_meta/
+发布检查报告.md
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

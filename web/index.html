@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumble 音频转写</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --border: #dfe3e8;
+    --text: #1f2329;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --ok: #059669;
+    --track: #e8ebef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+  .wrap { max-width: 900px; margin: 32px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+          padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+  .card h2 { font-size: 15px; margin: 0 0 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { border: 0; border-radius: 6px; padding: 9px 18px; font-size: 14px; cursor: pointer;
+           font-family: inherit; color: #fff; background: var(--primary); }
+  button:hover:not(:disabled) { background: var(--primary-hover); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.danger { background: var(--danger); }
+  button.danger:hover:not(:disabled) { background: var(--danger-hover); }
+  button.ghost { background: #eef0f3; color: var(--text); }
+  button.ghost:hover:not(:disabled) { background: #e2e5e9; }
+  input[type=file] { display: none; }
+  select { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+           font-family: inherit; font-size: 14px; background: #fff; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.6; }
+  .options { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; }
+  .options label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .options input { accent-color: var(--primary); }
+  .files { margin-top: 14px; max-height: 170px; overflow: auto; border: 1px solid var(--border);
+           border-radius: 6px; }
+  .file-item { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px;
+               border-bottom: 1px solid var(--border); }
+  .file-item:last-child { border-bottom: 0; }
+  .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-size { color: var(--muted); white-space: nowrap; }
+  .status-line { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .status-line .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .bar { height: 22px; background: var(--track); border-radius: 11px; overflow: hidden; position: relative; }
+  .bar > div { height: 100%; width: 0; background: var(--primary); transition: width .25s ease; }
+  .bar > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                color: #fff; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .metrics { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 14px; color: var(--muted); }
+  .metrics b { color: var(--text); font-weight: 600; }
+  .done-msg { margin-top: 12px; color: var(--ok); font-weight: 600; min-height: 20px; }
+  textarea { width: 100%; height: 320px; resize: vertical; border: 1px solid var(--border);
+             border-radius: 6px; padding: 12px; font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+             font-size: 14px; line-height: 1.7; color: var(--text); background: #fcfcfd; }
+  .results { margin-top: 12px; }
+  .results a { color: var(--primary); margin-right: 16px; text-decoration: none; }
+  .results a:hover { text-decoration: underline; }
+  .result-item { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .result-item:last-child { border-bottom: 0; }
+  .preview-for { color: var(--muted); font-size: 12px; margin-bottom: 6px; min-height: 16px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px;
+           background: #eef0f3; color: var(--muted); margin-left: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rumble 音视频转写 <span class="badge" id="conn">未连接</span> <span class="badge" id="build">—</span></h1>
+
+  <div class="card">
+    <h2>1. 选择音视频文件</h2>
+    <div class="row">
+      <button type="button" id="pickBtn">选择文件</button>
+      <select id="language" title="语言">
+        <option value="">自动检测语言</option>
+        <option value="Chinese">中文</option>
+        <option value="English">英文</option>
+        <option value="Japanese">日文</option>
+        <option value="Korean">韩文</option>
+      </select>
+      <button type="button" class="ghost" id="clearBtn">清空列表</button>
+    </div>
+    <input type="file" id="fileInput" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.aac,.opus,.mp4,.mkv,.mov,.avi,.webm,.m4v,.flv,.wmv">
+    <div class="options">
+      <label><input type="checkbox" id="optDigits" checked> 数字转换为阿拉伯数字</label>
+      <label><input type="checkbox" id="optNoFiller" checked> 不保留语气词</label>
+      <label><input type="checkbox" id="optMergeRepeat" checked> 合并重复词语</label>
+      <label><input type="checkbox" id="optParagraph" checked> 智能分段</label>
+    </div>
+    <div class="files" id="fileList"></div>
+    <div class="hint">按住 Ctrl 可逐个勾选，按住 Shift 可连续多选。文件会上传到本地转写服务后处理。「智能分段」会在静音停顿处切分音频、再按句子重新组段；取消后输出为一整段连续文字。</div>
+  </div>
+
+  <div class="card">
+    <h2>2. 转写任务</h2>
+    <div class="row">
+      <button type="button" id="startBtn">开始</button>
+      <button type="button" class="danger" id="stopBtn" disabled>终止</button>
+      <button type="button" class="ghost" id="clearCacheBtnId">清理缓存</button>
+    </div>
+    <div style="margin-top:18px">
+      <div class="status-line"><span class="name" id="currentFile">等待开始</span><span id="msg">就绪</span></div>
+      <div class="bar"><div id="barFill"></div><span id="barText">0%</span></div>
+      <div class="metrics">
+        <span>当前进度：<b id="pct">0.0%</b></span>
+        <span>已用时：<b id="elapsed">0秒</b></span>
+        <span>预计剩余：<b id="remaining">计算中</b></span>
+        <span>总耗时：<b id="totalTime">—</b></span>
+      </div>
+      <div class="done-msg" id="doneMsg"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. 文本预览</h2>
+    <div class="preview-for" id="previewFor"></div>
+    <textarea id="preview" readonly placeholder="转写完成后，文本会显示在这里。"></textarea>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const fileInput = document.getElementById('fileInput');
+  const fileList = document.getElementById('fileList');
+  const pickBtn = document.getElementById('pickBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const clearCacheBtn = document.getElementById('clearCacheBtnId');
+  const conn = document.getElementById('conn');
+  const els = {
+    build: document.getElementById('build'),
+    previewFor: document.getElementById('previewFor'),
+    currentFile: document.getElementById('currentFile'),
+    msg: document.getElementById('msg'),
+    barFill: document.getElementById('barFill'),
+    barText: document.getElementById('barText'),
+    pct: document.getElementById('pct'),
+    elapsed: document.getElementById('elapsed'),
+    remaining: document.getElementById('remaining'),
+    totalTime: document.getElementById('totalTime'),
+    doneMsg: document.getElementById('doneMsg'),
+    preview: document.getElementById('preview'),
+    results: document.getElementById('results')
+  };
+  let files = [];
+  let source = null;
+  let busy = false;
+  let uploading = false;
+
+  function fmtSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  function renderFiles() {
+    fileList.innerHTML = '';
+    files.forEach((f, i) => {
+      const d = document.createElement('div');
+      d.className = 'file-item';
+      const n = document.createElement('span');
+      n.className = 'file-name';
+      n.textContent = f.name;
+      n.title = f.name;
+      const s = document.createElement('span');
+      s.className = 'file-size';
+      s.textContent = fmtSize(f.size);
+      d.appendChild(n); d.appendChild(s);
+      fileList.appendChild(d);
+    });
+    startBtn.disabled = busy || files.length === 0;
+  }
+  pickBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    for (const f of fileInput.files) files.push(f);
+    renderFiles();
+    fileInput.value = '';
+  });
+  clearBtn.addEventListener('click', () => {
+    if (busy) return;
+    files = [];
+    renderFiles();
+  });
+
+  function setBusy(v) {
+    busy = v;
+    startBtn.disabled = v || files.length === 0;
+    stopBtn.disabled = !v;
+    pickBtn.disabled = v;
+    clearBtn.disabled = v;
+  }
+
+  function applyState(s) {
+    els.currentFile.textContent = s.current_file || (s.running ? '准备中' : '等待开始');
+    els.msg.textContent = s.message || '';
+    const p = Math.max(0, Math.min(100, Number(s.percent) || 0));
+    els.barFill.style.width = p + '%';
+    els.barText.textContent = p.toFixed(1) + '%';
+    els.pct.textContent = p.toFixed(1) + '%';
+    els.elapsed.textContent = s.elapsed || '0秒';
+    els.remaining.textContent = s.remaining || '计算中';
+    els.totalTime.textContent = s.total_time || '—';
+
+    if (s.preview) {
+      setPreview(s.preview);
+    }
+    if (s.version) els.build.textContent = 'v' + s.version;
+    if (s.current_file) els.previewFor.textContent = s.current_file;
+
+    const failed = !s.running && /失败|退出代码/.test(s.message || '');
+    els.doneMsg.textContent = s.running ? '' : (s.message || '');
+    els.doneMsg.style.color = failed ? 'var(--danger)' : '';
+
+    if (Array.isArray(s.results) && s.results.length) {
+      els.results.innerHTML = '';
+      s.results.forEach(r => {
+        const wrap = document.createElement('div');
+        wrap.className = 'result-item';
+        const a = document.createElement('a');
+        a.href = r.download;
+        a.textContent = '下载 ' + r.name + '.txt';
+        const v = document.createElement('a');
+        v.href = '#';
+        v.textContent = '查看文本';
+        v.addEventListener('click', ev => {
+          ev.preventDefault();
+          loadPreviewFromResult(r, true);
+        });
+        const t = document.createElement('span');
+        t.className = 'file-size';
+        t.textContent = '（' + (r.total_time || '') + '，' + (r.chars || 0) + ' 字）';
+        wrap.appendChild(a); wrap.appendChild(v); wrap.appendChild(t);
+        els.results.appendChild(wrap);
+      });
+      const last = s.results[s.results.length - 1];
+      if (!s.running && !s.preview && last.download_token) {
+        loadPreviewFromResult(last);
+      }
+      if (!s.running && !s.preview && last.chars === 0) {
+        els.doneMsg.textContent = '已完成，但未识别到语音内容';
+      }
+    }
+    if (s.running !== busy) setBusy(s.running);
+  }
+
+  function setPreview(text) {
+    if (els.preview.value !== text) els.preview.value = text;
+  }
+
+  let previewToken = '';
+  async function loadPreviewFromResult(result, force) {
+    if (!result || !result.download_token) return;
+    if (!force && previewToken === result.download_token) return;
+    previewToken = result.download_token;
+    try {
+      const resp = await fetch('/api/text/' + result.download_token, { cache: 'no-store' });
+      const data = await resp.json();
+      if (data.ok) {
+        setPreview(data.text || '');
+        els.previewFor.textContent = result.name || '';
+        if (!data.text) els.doneMsg.textContent = '已完成，但未识别到语音内容';
+      } else {
+        els.doneMsg.textContent = '预览读取失败：' + (data.error || '未知错误');
+      }
+    } catch (err) {
+      els.doneMsg.textContent = '预览读取失败：' + err.message;
+    }
+  }
+
+  function connect() {
+    if (source) source.close();
+    source = new EventSource('/api/events');
+    source.onopen = () => { conn.textContent = '已连接'; conn.style.color = 'var(--ok)'; };
+    source.onmessage = e => {
+      try { applyState(JSON.parse(e.data)); } catch (err) { console.error(err); }
+    };
+    source.onerror = () => { conn.textContent = '连接中断'; conn.style.color = 'var(--danger)'; };
+  }
+
+  // Safety net: SSE is the primary channel, but a light poll guarantees the
+  // final state (and the preview text) still lands if an event is dropped.
+  async function pollState() {
+    if (uploading) return;
+    try {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      if (r.ok) applyState(await r.json());
+    } catch (err) { /* ignore */ }
+  }
+  setInterval(pollState, 3000);
+
+  startBtn.addEventListener('click', async () => {
+    if (!files.length || busy) return;
+    uploading = true;
+    setBusy(true);
+    els.preview.value = '';
+    previewToken = '';
+    els.results.innerHTML = '';
+    els.doneMsg.textContent = '';
+    els.totalTime.textContent = '—';
+    els.currentFile.textContent = '正在上传文件...';
+    els.msg.textContent = '上传中';
+    try {
+      const fd = new FormData();
+      files.forEach(f => fd.append('files', f, f.name));
+      const up = await fetch('/api/upload', { method: 'POST', body: fd });
+      const upData = await up.json();
+      if (!up.ok || !upData.ok) throw new Error(upData.error || '上传失败');
+      const resp = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paths: upData.files.map(f => f.path),
+          language: document.getElementById('language').value,
+          digits: document.getElementById('optDigits').checked,
+          noFiller: document.getElementById('optNoFiller').checked,
+          mergeRepeat: document.getElementById('optMergeRepeat').checked,
+          paragraph: document.getElementById('optParagraph').checked
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || '启动失败');
+      files = [];
+      renderFiles();
+      uploading = false;
+    } catch (err) {
+      uploading = false;
+      setBusy(false);
+      els.msg.textContent = '错误：' + err.message;
+    }
+  });
+
+  stopBtn.addEventListener('click', async () => {
+    try {
+      await fetch('/api/stop', { method: 'POST' });
+    } catch (err) {
+      els.msg.textContent = '终止请求失败：' + err.message;
+    }
+  });
+
+  clearCacheBtn.addEventListener('click', async () => {
+    if (!window.confirm('是否清理当前缓存的媒体文件，此操作不可恢复')) return;
+    try {
+      const resp = await fetch('/api/clear-cache', { method: 'POST' });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        els.msg.textContent = '清理失败：' + (data.error || '未知错误');
+        return;
+      }
+      if (data.errors && data.errors.length) {
+        els.msg.textContent = '已清理 ' + data.removed + ' 项，' + data.errors.length + ' 项失败';
+      } else {
+        els.msg.textContent = '缓存已清理，共删除 ' + data.removed + ' 项';
+      }
+    } catch (err) {
+      els.msg.textContent = '清理失败：' + err.message;
+    }
+  });
+
+  connect();
+})();
+</script>
+</body>
+</html>

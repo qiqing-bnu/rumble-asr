@@ -1,0 +1,14 @@
+# Rumble-2-Flash 本地转写（CPU 可跑）
+# PyTorch 请装 CPU 版以节省约 2 GB：
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+transformers==5.26.0
+accelerate==1.16.0
+librosa==1.0.1
+soundfile==0.14.0
+numpy==2.5.5
+funasr==1.4.29
+kaldi-native-fbank==1.23.3
+imageio-ffmpeg==0.8.2
+modelscope==1.40.3
+flask==3.1.3
